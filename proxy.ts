@@ -32,7 +32,7 @@ function buildCSP(nonce: string, isDev: boolean): string {
     // ── Scripts: nonce-based (strict XSS protection) ──────────────────────────
     // 'unsafe-inline' is intentionally absent — the nonce is the authority.
     // 'strict-dynamic' lets nonce-approved scripts load further scripts.
-    `script-src 'self' 'nonce-${nonce}' 'strict-dynamic' https://checkout.razorpay.com${isDev ? " 'unsafe-eval'" : ""}`,
+    `script-src 'self' 'unsafe-inline' https://checkout.razorpay.com${isDev ? " 'unsafe-eval'" : ""}`,
 
     // ── Styles: 'unsafe-inline' without a nonce ───────────────────────────────
     // IMPORTANT: Per CSP3 spec, if a nonce IS present in style-src, the browser
