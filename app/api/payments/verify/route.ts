@@ -1,5 +1,5 @@
-import { createHmac, timingSafeEqual } from "node:crypto";
 import { captureRazorpayPayment, fetchRazorpayPayment } from "@/lib/razorpay";
+import { paymentMatchesOrder, verifyRazorpaySignature } from "@/lib/payment-confirmation";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
@@ -16,13 +16,6 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 
 function jsonError(message: string, status: number) {
   return Response.json({ success: false, error: message }, { status });
-}
-
-function safeHexEqual(expected: string, received: string): boolean {
-  if (!/^[a-f0-9]{64}$/i.test(received)) return false;
-  const expectedBuffer = Buffer.from(expected, "hex");
-  const receivedBuffer = Buffer.from(received, "hex");
-  return expectedBuffer.length === receivedBuffer.length && timingSafeEqual(expectedBuffer, receivedBuffer);
 }
 
 export async function POST(request: Request) {
@@ -65,10 +58,18 @@ export async function POST(request: Request) {
     return jsonError("Payment verification details are invalid.", 400);
   }
 
-  const expectedSignature = createHmac("sha256", keySecret)
-    .update(`${body.razorpay_order_id}|${body.razorpay_payment_id}`)
-    .digest("hex");
-  if (!safeHexEqual(expectedSignature, body.razorpay_signature)) {
+  const signatureValid = verifyRazorpaySignature(
+    body.razorpay_order_id,
+    body.razorpay_payment_id,
+    body.razorpay_signature,
+    keySecret,
+  );
+  console.info("[payments/verify] Signature validation completed.", {
+    razorpayOrderId: body.razorpay_order_id,
+    razorpayPaymentId: body.razorpay_payment_id,
+    signatureValid,
+  });
+  if (!signatureValid) {
     return jsonError("We could not verify this payment. Please contact support before retrying.", 400);
   }
 
@@ -99,6 +100,10 @@ export async function POST(request: Request) {
     return jsonError("Payment status is still being confirmed. Please retry shortly.", 503);
   }
   if (!gatewayPayment) {
+    console.warn("[payments/verify] Payment status lookup is delayed.", {
+      razorpayOrderId: body.razorpay_order_id,
+      razorpayPaymentId: body.razorpay_payment_id,
+    });
     return jsonError("Payment status is still being confirmed. Please retry shortly.", 503);
   }
   if (
@@ -130,7 +135,23 @@ export async function POST(request: Request) {
     gatewayPayment.currency !== "INR") {
     return jsonError("The payment details do not match this order.", 409);
   }
-  if (gatewayPayment.status !== "captured") {
+  const matchResult = paymentMatchesOrder({
+    paymentOrderId: gatewayPayment.order_id,
+    paymentAmount: gatewayPayment.amount,
+    paymentCurrency: gatewayPayment.currency,
+    expectedOrderId: body.razorpay_order_id,
+    expectedTotal: Number(order.total),
+    paymentStatus: gatewayPayment.status,
+  });
+  if (matchResult === "mismatch") {
+    return jsonError("The payment details do not match this order.", 409);
+  }
+  if (matchResult === "delayed") {
+    console.warn("[payments/verify] Payment is not captured yet.", {
+      razorpayOrderId: body.razorpay_order_id,
+      razorpayPaymentId: body.razorpay_payment_id,
+      gatewayStatus: gatewayPayment.status,
+    });
     return jsonError("Payment is not captured yet. Your order will update after capture.", 409);
   }
 
@@ -157,11 +178,19 @@ export async function POST(request: Request) {
     return jsonError("Payment was received but order confirmation is delayed. Please check your order history.", 503);
   }
 
+  console.info("[payments/verify] Payment verification completed.", {
+    customerOrderId: order.id,
+    razorpayOrderId: body.razorpay_order_id,
+    razorpayPaymentId: body.razorpay_payment_id,
+    verificationResult: "paid",
+    orderUpdateResult: "updated",
+  });
+
   return Response.json({
     success: true,
     order: {
       id: verified.order_number,
-      total: Number(verified.total),
+      total: Number(order.total),
       paymentStatus: verified.payment_status,
     },
   });
