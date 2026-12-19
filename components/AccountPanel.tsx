@@ -24,11 +24,18 @@ interface OrderItem {
 
 type OrderStatus =
   | "pending"
+  | "awaiting_confirmation"
   | "confirmed"
   | "processing"
+  | "picking_products"
+  | "packing"
+  | "ready_for_dispatch"
   | "shipped"
   | "out_for_delivery"
   | "delivered"
+  | "on_hold"
+  | "awaiting_customer_info"
+  | "rejected"
   | "cancelled";
 
 type PaymentStatus = "pending" | "paid" | "failed";
@@ -59,8 +66,12 @@ type AccountState =
 
 const trackingStatuses: Array<{ id: OrderStatus; label: string }> = [
   { id: "pending", label: "Order received" },
+  { id: "awaiting_confirmation", label: "Awaiting confirmation" },
   { id: "confirmed", label: "Confirmed" },
-  { id: "processing", label: "Preparing" },
+  { id: "processing", label: "Processing" },
+  { id: "picking_products", label: "Picking products" },
+  { id: "packing", label: "Packed" },
+  { id: "ready_for_dispatch", label: "Ready for dispatch" },
   { id: "shipped", label: "Shipped" },
   { id: "out_for_delivery", label: "Out for delivery" },
   { id: "delivered", label: "Delivered" },
@@ -68,11 +79,18 @@ const trackingStatuses: Array<{ id: OrderStatus; label: string }> = [
 
 const validStatuses = new Set<OrderStatus>([
   "pending",
+  "awaiting_confirmation",
   "confirmed",
   "processing",
+  "picking_products",
+  "packing",
+  "ready_for_dispatch",
   "shipped",
   "out_for_delivery",
   "delivered",
+  "on_hold",
+  "awaiting_customer_info",
+  "rejected",
   "cancelled",
 ]);
 
@@ -166,8 +184,16 @@ function getStatusLabel(status: OrderStatus): string {
 }
 
 function OrderTracking({ order }: { order: CustomerOrder }) {
-  if (order.status === "cancelled") {
-    return <p className="shop-order-cancelled"><i className="bi bi-x-circle" aria-hidden="true" /> This order was cancelled.</p>;
+  if (order.status === "cancelled" || order.status === "rejected") {
+    return <p className="shop-order-cancelled"><i className="bi bi-x-circle" aria-hidden="true" /> {order.status === "rejected" ? "This order was rejected after review." : "This order was cancelled."}</p>;
+  }
+
+  if (order.status === "on_hold") {
+    return <p className="shop-order-cancelled"><i className="bi bi-pause-circle" aria-hidden="true" /> This order is temporarily on hold while we review it.</p>;
+  }
+
+  if (order.status === "awaiting_customer_info") {
+    return <p className="shop-order-cancelled"><i className="bi bi-info-circle" aria-hidden="true" /> Additional information is required for this order.</p>;
   }
 
   const activeIndex = trackingStatuses.findIndex((step) => step.id === order.status);

@@ -145,6 +145,47 @@ export async function fetchRazorpayPayment(paymentId: string): Promise<RazorpayP
   };
 }
 
+export async function createRazorpayRefund(input: {
+  paymentId: string;
+  amount: number;
+  notes?: Record<string, string>;
+}): Promise<{ id: string; status: string; amount: number } | null> {
+  const config = getRazorpayConfig();
+  if (!config) return null;
+
+  const response = await fetch(
+    `https://api.razorpay.com/v1/payments/${encodeURIComponent(input.paymentId)}/refund`,
+    {
+      method: "POST",
+      headers: {
+        Authorization: `Basic ${Buffer.from(`${config.keyId}:${config.keySecret}`).toString("base64")}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        amount: input.amount,
+        notes: input.notes,
+      }),
+      signal: AbortSignal.timeout(15_000),
+    },
+  );
+  const result: unknown = await response.json().catch(() => null);
+  if (
+    !response.ok ||
+    typeof result !== "object" ||
+    result === null ||
+    !("id" in result) ||
+    typeof result.id !== "string" ||
+    !("status" in result) ||
+    typeof result.status !== "string" ||
+    !("amount" in result) ||
+    typeof result.amount !== "number"
+  ) {
+    return null;
+  }
+
+  return { id: result.id, status: result.status, amount: result.amount };
+}
+
 export async function captureRazorpayPayment(
   paymentId: string,
   amount: number,

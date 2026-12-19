@@ -7,7 +7,9 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test:payments": "node --test --experimental-strip-types tests/*.test.ts"
+    "test:payments": "node --test --experimental-strip-types tests/payment-confirmation.test.ts",
+    "test:admin": "node --test --experimental-strip-types tests/admin-order-transitions.test.ts",
+    "test": "node --test --experimental-strip-types tests/*.test.ts"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",
