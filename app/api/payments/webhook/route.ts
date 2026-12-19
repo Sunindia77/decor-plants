@@ -1,15 +1,9 @@
-import { createHmac, timingSafeEqual } from "node:crypto";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
+import { isDuplicateCapturedPayment, safeHexEqual } from "@/lib/payment-confirmation";
+import { createHmac } from "node:crypto";
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
-function safeHexEqual(expected: string, received: string): boolean {
-  if (!/^[a-f0-9]{64}$/i.test(received)) return false;
-  const expectedBuffer = Buffer.from(expected, "hex");
-  const receivedBuffer = Buffer.from(received, "hex");
-  return expectedBuffer.length === receivedBuffer.length && timingSafeEqual(expectedBuffer, receivedBuffer);
 }
 
 function getPaymentEntity(body: unknown): Record<string, unknown> | null {
@@ -71,7 +65,7 @@ export async function POST(request: Request) {
 
   const { data: order, error: orderError } = await admin
     .from("customer_orders")
-    .select("id, user_id, total, razorpay_order_id")
+    .select("id, user_id, total, razorpay_order_id, razorpay_payment_id, payment_status")
     .eq("razorpay_order_id", payment.order_id)
     .maybeSingle();
   if (orderError || !order || order.razorpay_order_id !== payment.order_id) {
@@ -93,6 +87,20 @@ export async function POST(request: Request) {
 
   if (body.event === "payment.captured") {
     if (payment.status !== "captured") return Response.json({ success: false }, { status: 400 });
+    if (isDuplicateCapturedPayment({
+      currentPaymentStatus: order.payment_status,
+      currentPaymentId: order.razorpay_payment_id,
+      receivedPaymentId: payment.id,
+    })) {
+      console.info("[payments/webhook] Duplicate captured payment ignored.", {
+        customerOrderId: order.id,
+        razorpayOrderId: payment.order_id,
+        razorpayPaymentId: payment.id,
+        verificationResult: "captured",
+        orderUpdateResult: "already_updated",
+      });
+      return Response.json({ success: true, duplicate: true });
+    }
     const { error } = await admin.rpc("complete_razorpay_payment", {
       p_order_id: order.id,
       p_user_id: null,
@@ -100,7 +108,12 @@ export async function POST(request: Request) {
       p_razorpay_payment_id: payment.id,
     });
     if (error) {
-      console.error("[payments/webhook] Could not record captured payment.", { code: error.code });
+      console.error("[payments/webhook] Could not record captured payment.", {
+        customerOrderId: order.id,
+        razorpayOrderId: payment.order_id,
+        razorpayPaymentId: payment.id,
+        code: error.code,
+      });
       return Response.json({ success: false }, { status: 503 });
     }
   } else {
@@ -115,5 +128,12 @@ export async function POST(request: Request) {
     }
   }
 
+  console.info("[payments/webhook] Payment webhook processed.", {
+    customerOrderId: order.id,
+    razorpayOrderId: payment.order_id,
+    razorpayPaymentId: payment.id,
+    verificationResult: body.event,
+    orderUpdateResult: "updated",
+  });
   return Response.json({ success: true });
 }
