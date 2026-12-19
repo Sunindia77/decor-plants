@@ -156,7 +156,18 @@ function parseOrder(value: unknown): CustomerOrder | null {
   const items = value.items.map(parseOrderItem);
   if (items.some((item) => item === null)) return null;
 
-  const trackingUrl = typeof value.tracking_url === "string" ? value.tracking_url : null;
+  const trackingNumber =
+    typeof value.shipping_tracking_number === "string"
+      ? value.shipping_tracking_number
+      : typeof value.tracking_number === "string"
+        ? value.tracking_number
+        : null;
+  const trackingUrlValue =
+    typeof value.shipping_tracking_url === "string"
+      ? value.shipping_tracking_url
+      : typeof value.tracking_url === "string"
+        ? value.tracking_url
+        : null;
   return {
     id: value.id,
     orderNumber: value.order_number,
@@ -164,9 +175,9 @@ function parseOrder(value: unknown): CustomerOrder | null {
     status: value.status as OrderStatus,
     paymentStatus: value.payment_status,
     paymentPaidAt: typeof value.payment_paid_at === "string" ? value.payment_paid_at : null,
-    trackingNumber: typeof value.tracking_number === "string" ? value.tracking_number : null,
+    trackingNumber,
     trackingUrl:
-      trackingUrl && /^https?:\/\//i.test(trackingUrl) ? trackingUrl : null,
+      trackingUrlValue && /^https?:\/\//i.test(trackingUrlValue) ? trackingUrlValue : null,
     total: value.total,
     items: items.filter((item): item is OrderItem => item !== null),
   };
@@ -222,6 +233,7 @@ export default function AccountPanel() {
 
   useEffect(() => {
     let cancelled = false;
+    let refreshOrders: number | null = null;
 
     async function loadAccount(): Promise<void> {
       try {
@@ -276,6 +288,34 @@ export default function AccountPanel() {
         }
 
         if (!cancelled) setAccount({ status: "ready", profile, orders, ordersError, isAdmin });
+
+        refreshOrders = window.setInterval(async () => {
+          if (cancelled) return;
+          try {
+            const response = await fetch("/api/orders", { cache: "no-store" });
+            const result: unknown = await response.json();
+            if (!response.ok || !isRecord(result) || !Array.isArray(result.orders)) return;
+
+            const parsedOrders = result.orders
+              .map(parseOrder)
+              .filter((order): order is CustomerOrder => order !== null);
+            if (result.orders.length !== parsedOrders.length) return;
+
+            setAccount((current) =>
+              current.status === "ready"
+                ? {
+                    ...current,
+                    orders: parsedOrders,
+                    isAdmin: result.isAdmin === true,
+                    ordersError: "",
+                  }
+                : current,
+            );
+          } catch {
+            // Keep the last successful order state when a refresh fails.
+          }
+        }, 15000);
+
       } catch {
         if (!cancelled) {
           setAccount({ status: "error", message: "We could not reach the account service. Please try again." });
@@ -286,6 +326,7 @@ export default function AccountPanel() {
     void loadAccount();
     return () => {
       cancelled = true;
+      if (refreshOrders !== null) window.clearInterval(refreshOrders);
     };
   }, [router]);
 

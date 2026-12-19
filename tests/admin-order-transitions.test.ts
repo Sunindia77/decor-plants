@@ -20,6 +20,11 @@ test("allows the processing to delivered lifecycle", () => {
   assert.equal(isAllowedOrderTransition("out_for_delivery", "delivered", "paid"), true);
 });
 
+test("allows moving a confirmed order forward to a later stage", () => {
+  assert.equal(isAllowedOrderTransition("processing", "shipped", "paid"), true);
+  assert.equal(isAllowedOrderTransition("confirmed", "delivered", "paid"), true);
+});
+
 test("prevents shipping an unconfirmed order", () => {
   assert.equal(isAllowedOrderTransition("awaiting_confirmation", "shipped", "paid"), false);
 });
