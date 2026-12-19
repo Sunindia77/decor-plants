@@ -1,6 +1,6 @@
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
-const ORDER_ADMIN_EMAIL = "surajsatav1994@gmial.com";
+const ORDER_ADMIN_EMAIL = "surajsatav1994@gmail.com";
 
 function jsonError(message: string, status: number) {
   return Response.json({ success: false, error: message }, { status });
@@ -33,7 +33,7 @@ export async function GET() {
   const { data, error } = await auth.supabase
     .from("customer_orders")
     .select(
-      "id, order_number, created_at, status, payment_status, payment_paid_at, tracking_number, tracking_url, total, items:customer_order_items(id, product_id, product_name, product_image, quantity, unit_price, line_total)",
+      "id, order_number, created_at, status, payment_status, payment_paid_at, tracking_number, tracking_url, shipping_tracking_number, shipping_tracking_url, estimated_delivery_date, courier_partner, shipping_provider, rejection_reason, hold_reason, customer_info_request, total, items:customer_order_items(id, product_id, product_name, product_image, quantity, unit_price, line_total)",
     )
     .order("created_at", { ascending: false })
     .limit(100);

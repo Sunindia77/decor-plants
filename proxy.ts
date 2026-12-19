@@ -47,7 +47,7 @@ function buildCSP(nonce: string, isDev: boolean): string {
     `style-src 'self' 'unsafe-inline' https://fonts.googleapis.com`,
 
     // WhatsApp link; Instagram, Facebook & LinkedIn profile links
-    "connect-src 'self' https://api.razorpay.com https://checkout.razorpay.com https://lumberjack.razorpay.com https://wa.me https://api.whatsapp.com https://www.instagram.com https://www.facebook.com https://www.linkedin.com",
+    "connect-src 'self' https://*.supabase.co https://api.razorpay.com https://checkout.razorpay.com https://lumberjack.razorpay.com https://wa.me https://api.whatsapp.com https://www.instagram.com https://www.facebook.com https://www.linkedin.com",
     "img-src 'self' data: blob: https://*.razorpay.com",
     "font-src 'self' https://fonts.gstatic.com data:",
     "frame-src https://api.razorpay.com https://checkout.razorpay.com",
@@ -115,6 +115,49 @@ export async function proxy(request: NextRequest) {
   }> = [];
 
   if (
+    pathname.startsWith("/admin") && pathname !== "/admin/login"
+  ) {
+    const supabaseConfig = getSupabaseConfig();
+    if (!supabaseConfig) {
+      redirectUrl = new URL("/admin/login", request.url);
+      redirectUrl.searchParams.set("next", `${pathname}${request.nextUrl.search}`);
+    } else {
+      try {
+        const supabase = createServerClient(supabaseConfig.url, supabaseConfig.key, {
+          cookieOptions: {
+            httpOnly: true,
+            maxAge: 60 * 60 * 24 * 7,
+            path: "/",
+            sameSite: "lax",
+            secure: process.env.NODE_ENV === "production",
+          },
+          cookies: {
+            getAll() {
+              return request.cookies.getAll();
+            },
+            setAll(cookiesToSet) {
+              refreshedCookies = cookiesToSet;
+              for (const { name, value } of cookiesToSet) {
+                request.cookies.set(name, value);
+              }
+            },
+          },
+        });
+        const { data, error } = await supabase.auth.getClaims();
+        if (error && (error.status === undefined || error.status >= 500)) {
+          authUnavailable = true;
+        } else if (!data?.claims) {
+          redirectUrl = new URL("/admin/login", request.url);
+          redirectUrl.searchParams.set("next", `${pathname}${request.nextUrl.search}`);
+        }
+      } catch (error) {
+        console.error("[auth/admin-proxy] Session validation request failed.", {
+          name: error instanceof Error ? error.name : "UnknownError",
+        });
+        authUnavailable = true;
+      }
+    }
+  } else if (
     pathname === "/account" ||
     pathname.startsWith("/account/") ||
     pathname === "/checkout" ||
@@ -235,4 +278,4 @@ export const config = {
   matcher: [
     "/((?!_next/static|_next/image|favicon.ico|robots.txt|sitemap.xml|images/).*)",
   ],
-};
+};

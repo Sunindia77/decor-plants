@@ -53,7 +53,7 @@ create policy "Customers and admin can read orders"
   to authenticated
   using (
     (select auth.uid()) = user_id
-    or lower(coalesce((select auth.jwt() ->> 'email'), '')) = 'surajsatav1994@gmial.com'
+    or lower(coalesce((select auth.jwt() ->> 'email'), '')) = 'surajsatav1994@gmail.com'
   );
 
 drop policy if exists "Customers can read their own order items" on public.customer_order_items;
@@ -68,7 +68,7 @@ create policy "Customers and admin can read order items"
       where customer_orders.id = customer_order_items.order_id
         and (
           customer_orders.user_id = (select auth.uid())
-          or lower(coalesce((select auth.jwt() ->> 'email'), '')) = 'surajsatav1994@gmial.com'
+          or lower(coalesce((select auth.jwt() ->> 'email'), '')) = 'surajsatav1994@gmail.com'
         )
     )
   );
