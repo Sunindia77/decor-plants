@@ -36,6 +36,54 @@ interface OrderRecord {
   customer_info_request: string | null;
 }
 
+function getNextStatus(status: string, paymentStatus: string): string {
+  if (["pending", "awaiting_confirmation", "on_hold", "awaiting_customer_info"].includes(status)) {
+    return paymentStatus === "paid" ? "confirmed" : "on_hold";
+  }
+  if (status === "confirmed") return "processing";
+  if (status === "processing") return "picking_products";
+  if (status === "picking_products") return "packing";
+  if (status === "packing") return "ready_for_dispatch";
+  if (status === "ready_for_dispatch") return "shipped";
+  if (status === "shipped") return "out_for_delivery";
+  if (status === "out_for_delivery") return "delivered";
+  return status;
+}
+
+function getForwardStatusOptions(status: string, paymentStatus: string): Array<{ value: string; label: string }> {
+  const forward = [
+    { value: "confirmed", label: "Confirmed", rank: 2 },
+    { value: "processing", label: "Processing", rank: 3 },
+    { value: "picking_products", label: "Picking products", rank: 4 },
+    { value: "packing", label: "Packing", rank: 5 },
+    { value: "ready_for_dispatch", label: "Ready for dispatch", rank: 6 },
+    { value: "shipped", label: "Shipped", rank: 7 },
+    { value: "out_for_delivery", label: "Out for delivery", rank: 8 },
+    { value: "delivered", label: "Delivered", rank: 9 },
+  ];
+  const ranks: Record<string, number> = {
+    pending: 0,
+    awaiting_confirmation: 1,
+    on_hold: 1,
+    awaiting_customer_info: 1,
+    confirmed: 2,
+    processing: 3,
+    picking_products: 4,
+    packing: 5,
+    ready_for_dispatch: 6,
+    shipped: 7,
+    out_for_delivery: 8,
+    delivered: 9,
+  };
+  const currentRank = ranks[status] ?? -1;
+
+  if (["rejected", "cancelled", "delivered"].includes(status)) return [];
+  if (["pending", "awaiting_confirmation", "on_hold", "awaiting_customer_info"].includes(status)) {
+    return paymentStatus === "paid" ? [forward[0]] : [];
+  }
+  return forward.filter((option) => option.rank > currentRank);
+}
+
 function formatINR(value: number) {
   return new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 2 }).format(value);
 }
@@ -64,6 +112,7 @@ export default function AdminOrderDetailPage() {
       setTrackingUrl(order.shipping_tracking_url ?? order.tracking_url ?? "");
       setCourier(order.courier_partner ?? "");
       setDeliveryDate(order.estimated_delivery_date ?? "");
+      setNextStatus(getNextStatus(order.status, order.payment_status));
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "We could not load this order.");
     }
@@ -82,6 +131,7 @@ export default function AdminOrderDetailPage() {
         setTrackingUrl(order.shipping_tracking_url ?? order.tracking_url ?? "");
         setCourier(order.courier_partner ?? "");
         setDeliveryDate(order.estimated_delivery_date ?? "");
+        setNextStatus(getNextStatus(order.status, order.payment_status));
       })
       .catch((caught) => {
         if (!cancelled) setError(caught instanceof Error ? caught.message : "We could not load this order.");
@@ -178,7 +228,11 @@ export default function AdminOrderDetailPage() {
         <section className="admin-detail-section">
           <h2>Process order</h2>
           <label className="admin-field"><span>Next status</span><select value={nextStatus} onChange={(event) => setNextStatus(event.target.value)}>
-            <option value="processing">Processing</option><option value="picking_products">Picking products</option><option value="packing">Packing</option><option value="ready_for_dispatch">Ready for dispatch</option><option value="shipped">Shipped</option><option value="out_for_delivery">Out for delivery</option><option value="delivered">Delivered</option><option value="on_hold">On hold</option><option value="cancelled">Cancelled</option>
+            {getForwardStatusOptions(order.status, order.payment_status).map((option) => (
+              <option value={option.value} key={option.value}>{option.label}</option>
+            ))}
+            {!["rejected", "cancelled", "delivered"].includes(order.status) && <option value="on_hold">On hold</option>}
+            {!["rejected", "cancelled", "shipped", "out_for_delivery", "delivered"].includes(order.status) && <option value="cancelled">Cancelled</option>}
           </select></label>
           <label className="admin-field"><span>Courier</span><input value={courier} onChange={(event) => setCourier(event.target.value)} /></label>
           <label className="admin-field"><span>Tracking number</span><input value={trackingNumber} onChange={(event) => setTrackingNumber(event.target.value)} /></label>

@@ -35,6 +35,7 @@ export async function GET() {
     .select(
       "id, order_number, created_at, status, payment_status, payment_paid_at, tracking_number, tracking_url, shipping_tracking_number, shipping_tracking_url, estimated_delivery_date, courier_partner, shipping_provider, rejection_reason, hold_reason, customer_info_request, total, items:customer_order_items(id, product_id, product_name, product_image, quantity, unit_price, line_total)",
     )
+    .eq("user_id", auth.user.id)
     .order("created_at", { ascending: false })
     .limit(100);
 

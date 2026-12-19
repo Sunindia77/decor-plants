@@ -15,14 +15,26 @@ export type OrderStatus =
   | "cancelled";
 
 export function isAllowedOrderTransition(previous: OrderStatus, next: OrderStatus, paymentStatus: "pending" | "paid" | "failed"): boolean {
-  if (next === "confirmed") return ["awaiting_confirmation", "on_hold"].includes(previous) && paymentStatus === "paid";
-  if (next === "processing") return previous === "confirmed";
-  if (next === "picking_products") return previous === "processing";
-  if (next === "packing") return previous === "picking_products";
-  if (next === "ready_for_dispatch") return previous === "packing";
-  if (next === "shipped") return previous === "ready_for_dispatch";
-  if (next === "out_for_delivery") return previous === "shipped";
-  if (next === "delivered") return previous === "out_for_delivery";
+  if (next === "confirmed") return ["pending", "awaiting_confirmation", "on_hold", "awaiting_customer_info"].includes(previous) && paymentStatus === "paid";
+  const ranks: Record<OrderStatus, number> = {
+    pending: 0,
+    awaiting_confirmation: 1,
+    confirmed: 2,
+    processing: 3,
+    picking_products: 4,
+    packing: 5,
+    ready_for_dispatch: 6,
+    shipped: 7,
+    out_for_delivery: 8,
+    delivered: 9,
+    on_hold: 1,
+    awaiting_customer_info: 1,
+    rejected: -1,
+    cancelled: -1,
+  };
+  if (["processing", "picking_products", "packing", "ready_for_dispatch", "shipped", "out_for_delivery", "delivered"].includes(next)) {
+    return ranks[previous] >= 2 && ranks[next] > ranks[previous] && paymentStatus === "paid";
+  }
   if (next === "on_hold") return ["awaiting_confirmation", "confirmed", "processing", "picking_products", "packing"].includes(previous);
   if (next === "awaiting_customer_info") return ["awaiting_confirmation", "confirmed", "on_hold"].includes(previous);
   if (next === "rejected" || next === "cancelled") return !["shipped", "out_for_delivery", "delivered", "cancelled", "rejected"].includes(previous);
