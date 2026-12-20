@@ -30,12 +30,12 @@ interface ProductFiltersProps {
   onResetFilters: () => void;
 }
 
-const categoryFilters: ProductCategoryFilter[] = [
+const categoryFilters: ProductCategoryFilter[] = Array.from(new Set([
   "All Plants",
   ...shopCategories.map((category) => category.label),
   "Air Purifying Plants",
   "Low Maintenance",
-];
+]));
 
 export default function ProductFilters({
   category,

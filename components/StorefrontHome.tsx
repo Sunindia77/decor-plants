@@ -5,7 +5,9 @@ import { shopCategories } from "@/data/categories";
 import { products } from "@/data/products";
 import { plantGuides } from "@/data/plant-guides";
 
-const featuredProducts = shopCategories
+const featuredProducts = Array.from(
+  new Map(
+    shopCategories
   .flatMap(({ label }) => {
     const featured = products.find(
       (product) => product.category === label && product.featured && product.stock > 0,
@@ -13,18 +15,26 @@ const featuredProducts = shopCategories
     const product = featured ?? products.find((entry) => entry.category === label && entry.stock > 0);
     return product ? [product] : [];
   })
-  .slice(0, 4);
-const categoryCards = shopCategories.flatMap((category) => {
-  const product = products.find((item) => item.category === category.label);
-  return product ? [{ ...category, product }] : [];
-});
+  .map((product) => [product.id, product] as const),
+  ).values(),
+).slice(0, 4);
+const categoryCards = Array.from(
+  new Map(
+    shopCategories.flatMap((category) => {
+      const product = products.find((item) => item.category === category.label);
+      return product ? [[category.label, { ...category, product }] as const] : [];
+    }),
+  ).values(),
+);
 const lowMaintenanceProduct = products.find((item) => item.tags.includes("Low Maintenance"));
 const allCategoryCards = [
   ...categoryCards,
   ...(lowMaintenanceProduct
-    ? [{ label: "Low Maintenance", product: lowMaintenanceProduct, subcategories: [] }]
+    ? [{ label: "Low Maintenance" as const, product: lowMaintenanceProduct, subcategories: [] }]
     : []),
-].slice(0, 6);
+].filter((card, index, cards) =>
+  cards.findIndex((candidate) => candidate.label === card.label) === index,
+).slice(0, 6);
 
 const benefits = [
   { icon: "bi-grid", title: "Wide Plant Collection", text: "Indoor, Outdoor & more" },
