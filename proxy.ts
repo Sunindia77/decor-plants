@@ -252,7 +252,7 @@ export async function proxy(request: NextRequest) {
   // Restrict browser feature access
   response.headers.set(
     "Permissions-Policy",
-    "camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()"
+    "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
   );
   // Cross-Origin isolation
   response.headers.set("Cross-Origin-Opener-Policy", "same-origin");

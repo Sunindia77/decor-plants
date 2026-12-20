@@ -71,8 +71,7 @@ const nextConfig: NextConfig = {
           // Restrict browser feature access
           {
             key: "Permissions-Policy",
-            value:
-              "camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()",
+            value: "camera=(), microphone=(), geolocation=(), payment=(), usb=()",
           },
           // Cross-Origin isolation prevents cross-origin attacks
           { key: "Cross-Origin-Opener-Policy", value: "same-origin" },

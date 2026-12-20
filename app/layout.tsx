@@ -105,7 +105,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" suppressHydrationWarning>
+    <html lang="en" data-scroll-behavior="smooth" suppressHydrationWarning>
       <head>
         {/* Preconnect to image/font origins to eliminate DNS + TLS round trips */}
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
@@ -113,7 +113,7 @@ export default function RootLayout({
         {/* Tell the browser the viewport width immediately — prevents extra reflow */}
         <meta name="viewport" content="width=device-width, initial-scale=1" />
       </head>
-      <body>
+      <body suppressHydrationWarning>
         <CommerceProviders>{children}</CommerceProviders>
       </body>
     </html>
