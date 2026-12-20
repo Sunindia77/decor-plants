@@ -148,7 +148,7 @@ export default async function ServicePage({ params }: ServicePageProps) {
               <h1>{service.seoHeading}</h1>
               <p className="service-detail-intro">{service.detail}</p>
               <Link className="btn primary-btn" href="/#contact">
-                Get a free quote
+                Ask for plant guidance
                 <i className="bi bi-arrow-up-right" aria-hidden="true"></i>
               </Link>
             </div>

@@ -10,7 +10,7 @@ const navigation = [
   { label: "Home", href: "/#home" },
   { label: "Shop", href: "/shop" },
   { label: "Categories", href: "/shop#categories" },
-  { label: "Plant Care", href: "/services/garden-maintenance" },
+  { label: "Plant Guides", href: "/blog" },
   { label: "About", href: "/#about" },
   { label: "Contact", href: "/#contact" },
 ];
@@ -23,6 +23,15 @@ export default function Header() {
 
   return (
     <header className="site-header shop-site-header">
+      <div className="shop-announcement-bar" aria-label="Store announcements">
+        <div className="shop-announcement-inner">
+          <span><i className="bi bi-truck" aria-hidden="true" /> Free delivery in Pune</span>
+          <span><i className="bi bi-house-heart" aria-hidden="true" /> Plants for home, office & gifting</span>
+          <span><i className="bi bi-headset" aria-hidden="true" /> Expert plant-care support</span>
+          <a href="tel:+918788159687"><i className="bi bi-telephone" aria-hidden="true" /> +91 87881 59687</a>
+          <Link href="/#contact">Help</Link>
+        </div>
+      </div>
       <nav className="shop-navbar" aria-label="Main navigation">
         <div className="shop-nav-inner">
           <Link className="shop-brand" href="/" aria-label="Decor-Plants home">
