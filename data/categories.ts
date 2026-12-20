@@ -232,6 +232,10 @@ export const shopCategories: ShopCategory[] = [
     ],
   },
   {
+    label: "Outdoor Plants",
+    subcategories: [{ label: "Outdoor Foliage", subcategory: "Outdoor Foliage Plants" }],
+  },
+  {
     label: "Planters",
     subcategories: [{ label: "Ceramic Planters", subcategory: "Ceramic Planters" }],
   },

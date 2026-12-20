@@ -4,11 +4,14 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
+    "dev:frontend": "next dev",
+    "dev:backend": "python backend/run.py",
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
     "test:payments": "node --test --experimental-strip-types tests/payment-confirmation.test.ts",
     "test:admin": "node --test --experimental-strip-types tests/admin-order-transitions.test.ts",
+    "test:backend": "python -m pytest backend/tests -q",
     "test": "node --test --experimental-strip-types tests/*.test.ts"
   },
   "dependencies": {

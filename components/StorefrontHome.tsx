@@ -3,6 +3,7 @@ import Link from "next/link";
 import ProductCard from "@/components/ProductCard";
 import { shopCategories } from "@/data/categories";
 import { products } from "@/data/products";
+import { plantGuides } from "@/data/plant-guides";
 
 const featuredProducts = shopCategories
   .flatMap(({ label }) => {
@@ -17,10 +18,20 @@ const categoryCards = shopCategories.flatMap((category) => {
   const product = products.find((item) => item.category === category.label);
   return product ? [{ ...category, product }] : [];
 });
-const tagCategoryCards = ["Air Purifying Plants", "Low Maintenance"].flatMap((label) => {
-  const product = products.find((item) => item.tags.includes(label));
-  return product ? [{ label, product }] : [];
-});
+const lowMaintenanceProduct = products.find((item) => item.tags.includes("Low Maintenance"));
+const allCategoryCards = [
+  ...categoryCards,
+  ...(lowMaintenanceProduct
+    ? [{ label: "Low Maintenance", product: lowMaintenanceProduct, subcategories: [] }]
+    : []),
+].slice(0, 6);
+
+const benefits = [
+  { icon: "bi-grid", title: "Wide Plant Collection", text: "Indoor, Outdoor & more" },
+  { icon: "bi-shield-check", title: "Healthy & Handpicked", text: "Nursery quality plants" },
+  { icon: "bi-truck", title: "Safe & Fast Delivery", text: "Across Pune" },
+  { icon: "bi-headset", title: "Expert Plant Support", text: "Care tips & guidance" },
+];
 
 export default function StorefrontHome() {
   return (
@@ -28,64 +39,63 @@ export default function StorefrontHome() {
       <section className="storefront-hero" id="home">
         <div className="storefront-hero-copy">
           <span className="storefront-kicker">A greener home starts here</span>
-          <h1>Bring a little <em>more life</em> indoors.</h1>
+          <h1>Bring Nature <em>Closer to Home</em></h1>
           <p>
-            Meet plants chosen for real homes, easy-care pots and considered little touches to help your
-            space grow into its own.
+            Discover handpicked indoor &amp; outdoor plants, stylish planters and easy plant care solutions
+            for a healthier, happier space.
           </p>
           <div className="storefront-hero-actions">
             <Link className="storefront-button" href="/shop">
-              Shop the collection <i className="bi bi-arrow-up-right" aria-hidden="true" />
+              Shop Plants Now <i className="bi bi-arrow-up-right" aria-hidden="true" />
             </Link>
-            <Link className="storefront-text-link" href="/services/garden-design">
-              Need a hand with your garden?
+            <Link className="storefront-button storefront-button-secondary" href="/services/garden-maintenance">
+              <i className="bi bi-play-circle" aria-hidden="true" /> Plant Care Guide
             </Link>
           </div>
           <div className="storefront-proof">
-            <span><i className="bi bi-leaf" aria-hidden="true" /> Plants for every corner</span>
-            <span><i className="bi bi-heart" aria-hidden="true" /> Advice from plant people</span>
+            <span className="storefront-love-row" aria-label="More than 2500 happy plant lovers">
+              <span className="storefront-love-faces" aria-hidden="true"><b>🙂</b><b>🌿</b><b>😊</b></span>
+              <strong>2,500+</strong><span>Happy Plant Lovers</span>
+            </span>
+            <span className="storefront-rating"><i className="bi bi-star-fill" /><i className="bi bi-star-fill" /><i className="bi bi-star-fill" /><i className="bi bi-star-fill" /><i className="bi bi-star-fill" /></span>
           </div>
         </div>
         <div className="storefront-hero-art">
           <Image
-            src="/images/garden/indoor-tropical-garden.png"
-            alt="A bright, plant-filled living room"
+            src="/images/garden/grow-greener-living-room-oasis.png"
+            alt="A sunny, plant-filled living room with the Grow Greener Live Better message"
             fill
             priority
             sizes="(max-width: 760px) 100vw, 54vw"
           />
           <div className="storefront-image-note">
-            <span>GROW YOUR OWN WAY</span>
-            <strong>Good things take root at home.</strong>
+            <span>Transform your space</span>
+            <strong>with plants.</strong>
           </div>
         </div>
+      </section>
+
+      <section className="storefront-benefits" aria-label="Why shop with Decor-Plants">
+        {benefits.map((benefit) => (
+          <article className="storefront-benefit" key={benefit.title}>
+            <span><i className={`bi ${benefit.icon}`} aria-hidden="true" /></span>
+            <div>
+              <h3>{benefit.title}</h3>
+              <p>{benefit.text}</p>
+            </div>
+          </article>
+        ))}
       </section>
 
       <section className="storefront-categories" id="categories" aria-labelledby="storefront-categories-title">
         <div className="storefront-section-heading">
           <div>
-            <span className="storefront-kicker">Find your starting point</span>
-            <h2 id="storefront-categories-title">A spot for every kind of green</h2>
+            <h2 id="storefront-categories-title">Explore by <span>Category</span></h2>
+            <p>Find the perfect plant for your home, office or gifting.</p>
           </div>
-          <Link className="storefront-text-link" href="/shop">
-            Explore all plants <i className="bi bi-arrow-right" aria-hidden="true" />
-          </Link>
         </div>
         <div className="storefront-category-grid">
-          {categoryCards.map(({ label, product }) => (
-            <Link
-              className="storefront-category-card"
-              href={`/shop?category=${encodeURIComponent(label)}`}
-              key={label}
-            >
-              <span className="storefront-category-image">
-                <Image src={product.image} alt="" fill sizes="(max-width: 560px) 42vw, 18vw" />
-              </span>
-              <span className="storefront-category-label">{label}</span>
-              <i className="bi bi-arrow-up-right" aria-hidden="true" />
-            </Link>
-          ))}
-          {tagCategoryCards.map(({ label, product }) => (
+          {allCategoryCards.map(({ label, product }) => (
             <Link
               className="storefront-category-card"
               href={`/shop?category=${encodeURIComponent(label)}`}
@@ -105,7 +115,7 @@ export default function StorefrontHome() {
         <div className="storefront-section-heading">
           <div>
             <span className="storefront-kicker">Handpicked for your home</span>
-            <h2 id="storefront-featured-title">Good things are growing</h2>
+            <h2 id="storefront-featured-title">Our Best Sellers</h2>
           </div>
           <Link className="storefront-text-link" href="/shop">
             See the whole collection <i className="bi bi-arrow-right" aria-hidden="true" />
@@ -119,18 +129,37 @@ export default function StorefrontHome() {
       </section>
 
       <section className="storefront-care" id="about">
-        <div className="storefront-care-mark" aria-hidden="true"><i className="bi bi-flower1" /></div>
-        <div>
-          <span className="storefront-kicker">More than a delivery</span>
-          <h2>Here for every new leaf.</h2>
-          <p>
-            From choosing the right plant to planning a balcony or garden, our Pune-based team can help
-            you make a space feel a little more like yours.
-          </p>
+        <div className="storefront-care-image">
+          <Image
+            src="/images/garden/garden-maintenance.png"
+            alt="A thoughtfully designed plant-filled lounge"
+            fill
+            sizes="(max-width: 767px) 100vw, 34vw"
+          />
         </div>
-        <Link className="storefront-button storefront-button-light" href="/services/garden-maintenance">
-          Explore plant care <i className="bi bi-arrow-up-right" aria-hidden="true" />
-        </Link>
+        <div>
+          <h2>Plant Care Made Simple</h2>
+          <p>Easy tips, guides and expert advice to keep your plants healthy and thriving.</p>
+          <Link className="storefront-button storefront-button-light" href="/blog">
+            Read Plant Guides <i className="bi bi-arrow-right" aria-hidden="true" />
+          </Link>
+        </div>
+        <div className="storefront-guide-preview">
+          {plantGuides.slice(0, 2).map((guide) => (
+            <Link href={`/blog/${guide.slug}`} key={guide.slug}>
+              <span><i className="bi bi-journal-text" /></span>
+              <b>{guide.title}</b>
+              <small>{guide.readTime}</small>
+            </Link>
+          ))}
+        </div>
+      </section>
+
+      <section className="storefront-gift-banner" aria-label="Green gifts">
+        <div className="storefront-gift-art" aria-hidden="true"><i className="bi bi-gift" /></div>
+        <h2>Looking for a<br /><em>Green Gift?</em></h2>
+        <p>Surprise your loved ones with<br />beautiful, long-lasting plants.</p>
+        <Link href="/shop?category=Plant%20Combos">Shop Gift Plants <i className="bi bi-arrow-right" /></Link>
       </section>
     </>
   );

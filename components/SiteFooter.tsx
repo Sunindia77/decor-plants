@@ -4,13 +4,22 @@ import siteContent from "@/src/content/siteContent.json";
 
 const whatsappUrl = `https://wa.me/${siteContent.site.whatsappNumber.replace(/\D/g, "")}`;
 
-const footerLinks = [
-  { label: "Shop all", href: "/shop" },
-  { label: "Plant care", href: "/services/garden-maintenance" },
+const shopLinks = [
+  { label: "All Plants", href: "/shop" },
+  { label: "Indoor Plants", href: "/shop?category=Indoor%20Plants" },
+  { label: "Outdoor Plants", href: "/shop?category=Outdoor%20Plants" },
+  { label: "Planters & Pots", href: "/shop?category=Planters" },
+  { label: "Plant Combos", href: "/shop?category=Plant%20Combos" },
+  { label: "Plant Care", href: "/shop?category=Plant%20Care" },
+];
+
+const quickLinks = [
+  { label: "Plant Guides", href: "/blog" },
   { label: "About Decor-Plants", href: "/#about" },
-  { label: "My account", href: "/account" },
-  { label: "Privacy policy", href: "/privacy-policy" },
-  { label: "Terms & conditions", href: "/terms-and-conditions" },
+  { label: "My Account", href: "/account" },
+  { label: "Track Order", href: "/account" },
+  { label: "Privacy Policy", href: "/privacy-policy" },
+  { label: "Terms & Conditions", href: "/terms-and-conditions" },
 ];
 
 export default function SiteFooter() {
@@ -31,17 +40,24 @@ export default function SiteFooter() {
           <a href="tel:+918788159687">+91 87881 59687</a>
         </div>
         <div className="site-footer-links">
-          <h2>Explore</h2>
-          {footerLinks.map((link) => (
+          <h2>Shop</h2>
+          {shopLinks.map((link) => (
+            <Link href={link.href} key={link.label}>{link.label}</Link>
+          ))}
+        </div>
+        <div className="site-footer-links">
+          <h2>Quick Links</h2>
+          {quickLinks.map((link) => (
             <Link href={link.href} key={link.label}>{link.label}</Link>
           ))}
         </div>
         <div className="site-footer-note">
-          <span className="storefront-kicker">A note from our plant people</span>
-          <p>Not sure where to start? Tell us about your light, space and routine — we’ll help you find a fit.</p>
-          <Link className="site-footer-contact" href="/services/garden-design">
-            Let’s talk plants <i className="bi bi-arrow-up-right" aria-hidden="true" />
-          </Link>
+          <h2>Stay in the Green Loop</h2>
+          <p>Get plant care tips, new arrivals and exclusive offers.</p>
+          <form className="site-footer-newsletter" action="/shop">
+            <input type="email" aria-label="Email address" placeholder="Enter your email" />
+            <button type="submit" aria-label="Subscribe"><i className="bi bi-send-fill" /></button>
+          </form>
           <div className="site-footer-whatsapp">
             <a
               className="site-footer-qr-link"

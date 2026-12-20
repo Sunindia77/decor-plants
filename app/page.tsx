@@ -25,7 +25,7 @@ export const metadata: Metadata = {
     url: "/",
     images: [
       {
-        url: "/images/garden/indoor-tropical-garden.png",
+        url: "/images/garden/grow-greener-living-room-oasis.png",
         width: 1200,
         height: 630,
         alt: "A bright, plant-filled living room",
@@ -36,7 +36,7 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: "Indoor Plants, Planters & Garden Care | Decor-Plants",
     description: "Thoughtfully picked plants and pots for a home that grows with you.",
-    images: ["/images/garden/indoor-tropical-garden.png"],
+    images: ["/images/garden/grow-greener-living-room-oasis.png"],
   },
 };
 
